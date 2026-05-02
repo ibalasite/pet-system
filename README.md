@@ -4,7 +4,7 @@
 
 ## 專案目標
 
-訓練一個能以不同寵物個性說話的輕量中文 AI 模型（1.5B～3B），可部署於行動裝置或嵌入式應用。
+訓練一個能以不同寵物個性說話的輕量中文 AI 模型，最終部署於 **iOS / Android 行動裝置**。
 
 ## 環境需求
 
@@ -152,6 +152,44 @@ pet-system/
 
 主人早上出門、下班回家、拿出零食、帶去散步、滑手機不理我、睡著了、心情不好在哭、生病躺在床上、陌生人來訪、打雷/鞭炮聲、看到窗外鳥/松鼠、洗澡時間、去動物醫院、稱讚「好棒棒」、責罵「不行！」、出遠門好幾天。
 
+## 目標模型：Qwen2.5-1.5B-Instruct
+
+Fine-tune 的基礎模型選用 **[Qwen2.5-1.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct)**，理由如下：
+
+### 為什麼選 Qwen2.5-1.5B？
+
+| 考量 | 說明 |
+|------|------|
+| **手機部署** | Q4 量化後約 **900MB**，現代手機（8GB RAM+）可流暢執行 |
+| **中文原生** | 阿里巴巴出品，繁體中文理解與生成能力在同級模型中最強 |
+| **Instruct 版本** | 已做過指令微調，fine-tune 學習對話格式更快、效果更穩 |
+| **Unsloth 完整支援** | Unsloth 對 Qwen2.5 有專屬優化，訓練速度比原生快 2x |
+| **推理速度** | 1.5B 參數在中高階手機約 15-25 tokens/秒，使用體驗流暢 |
+
+### 為什麼不選其他模型？
+
+| 模型 | 排除原因 |
+|------|---------|
+| Qwen2.5-3B | 量化後 ~1.8GB，低階手機 OOM，部署門檻高 |
+| Gemma-3-1B | 中文能力弱，萌感中文訓練效果差 |
+| Llama-3.2-1B | 中文訓練資料少，繁體中文理解不佳 |
+
+### 部署目標平台
+
+- **iOS** — MLC-LLM / LLM Farm（CoreML / Metal 加速）
+- **Android** — MLC-LLM / llama.cpp（Vulkan / OpenCL 加速）
+
+### Fine-tune 流程
+
+```
+Qwen2.5-1.5B-Instruct (HuggingFace)
+    ↓ Unsloth + QLoRA (RTX 5090 / 24GB)
+    ↓ 10 萬筆寵物對話資料
+    → pet-ai-1.5B (LoRA adapter)
+    → 合併 + Q4 量化 → pet-ai-1.5B.gguf (~900MB)
+    → 手機部署
+```
+
 ## GPU 環境
 
 | 項目 | 規格 |
@@ -160,7 +198,8 @@ pet-system/
 | VRAM | 24 GB |
 | CUDA | 13.2 |
 | 訓練框架 | Unsloth + QLoRA |
-| 目標模型大小 | 1.5B ～ 3B |
+| Base Model | Qwen2.5-1.5B-Instruct |
+| 目標輸出大小 | ~900MB（Q4 GGUF） |
 
 ## 生成速度參考
 
